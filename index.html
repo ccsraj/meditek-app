@@ -67,6 +67,15 @@ if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catc
 function store(k, v) { try { v === undefined ? localStorage.removeItem(k) : localStorage.setItem(k, v); } catch (e) {} }
 function read(k) { try { return localStorage.getItem(k); } catch (e) { return null; } }
 function direct() { store('mdk_embed', 'bad'); location.replace(APP); }
+// WhatsApp / phone / SMS / mail links from the staff app: open WhatsApp directly (stays in this app), others via the phone.
+function openLink(u) {
+  if (!/^(https:\/\/(wa\.me|api\.whatsapp\.com)\/|whatsapp:|tel:|sms:|mailto:)/.test(u)) return;
+  let w = u;
+  const m = u.match(/^https:\/\/wa\.me\/(\d*)\/?(?:\?(.*))?$/);
+  if (m) { const q = new URLSearchParams(m[2] || ''); w = 'whatsapp://send?' + (m[1] ? 'phone=' + m[1] + '&' : '') + 'text=' + encodeURIComponent(q.get('text') || ''); }
+  else if (/^https:\/\/api\.whatsapp\.com\//.test(u)) w = 'whatsapp://send?' + u.split('?')[1];
+  location.href = w;
+}
 function openApp() {
   $('setup').hidden = true;
   if (read('mdk_embed') === 'bad' && !/[?&]embed=1/.test(location.search)) return location.replace(APP);
@@ -76,6 +85,7 @@ function openApp() {
     const m = e.data.meditek;
     if (m === 'loaded') seen = true;
     else if (m === 'ok') { ok = true; store('mdk_embed', 'good'); }
+    else if (m === 'open') openLink(String(e.data.url || ''));
     else if (m === 'fail' && !ok) direct();
   });
   setTimeout(() => { if (!seen) direct(); }, 25000);
